@@ -46,7 +46,6 @@ env:
   gnulib_url_prefix: https://raw.githubusercontent.com/coreutils/gnulib/refs/heads/master/
   # Mirror of ftp.gnu.org
   ftp_gnu_org: mirrors.ocf.berkeley.edu
-  alpha_gnu_org: alpha.gnu.org
 
 jobs:
   build-tarball:
@@ -744,7 +743,7 @@ jobs:
           export CPPFLAGS="-Wall"
           export CC=${{ matrix.bitness == 32 && 'i686' || 'x86_64' }}-w64-mingw32-gcc
           export CXX=${{ matrix.bitness == 32 && 'i686' || 'x86_64' }}-w64-mingw32-g++
-          wget -O libiconv-1.19.1.tar.gz https://${{ env.alpha_gnu_org }}/gnu/libiconv/libiconv-1.19.1.tar.gz
+          wget -O libiconv-1.19.1.tar.gz https://${{ env.ftp_gnu_org }}/gnu/libiconv/libiconv-1.19.1.tar.gz
           ./build-on.sh 'testdir-all-for-mingw' '--host=${{ matrix.bitness == 32 && 'i686' || 'x86_64' }}-w64-mingw32' 'make' '/usr/${{ matrix.bitness == 32 && 'i686' || 'x86_64' }}-w64-mingw32/sys-root/mingw' 'libbacktrace libiconv-1.19.1' ''
       # Doc: https://docs.github.com/en/actions/using-workflows/storing-workflow-data-as-artifacts
       #      https://github.com/actions/upload-artifact?tab=readme-ov-file#usage
@@ -851,7 +850,7 @@ jobs:
           export STRIP=":"
           export AR="`pwd`/ar-lib lib"
           export RANLIB=":"
-          wget -O libiconv-1.19.1.tar.gz https://${{ env.alpha_gnu_org }}/gnu/libiconv/libiconv-1.19.1.tar.gz
+          wget -O libiconv-1.19.1.tar.gz https://${{ env.ftp_gnu_org }}/gnu/libiconv/libiconv-1.19.1.tar.gz
           ./build-on.sh 'testdir-all-for-mingw' '--host=${{ matrix.bitness == 32 && 'i686' || 'x86_64' }}-w64-mingw32' 'make' '/usr/local/msvc${{ matrix.bitness }}' 'libiconv-1.19.1' ''
       # Doc: https://docs.github.com/en/actions/using-workflows/storing-workflow-data-as-artifacts
       #      https://github.com/actions/upload-artifact?tab=readme-ov-file#usage
