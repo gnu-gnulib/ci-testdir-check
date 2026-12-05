@@ -947,6 +947,111 @@ jobs:
             testdir-all/build/gltests/test-*.log
           retention-days: 28
           overwrite: true
+  check-msvcclang:
+    name: make check on MSVC+clang
+    needs: build-tarball
+    # Doc: https://docs.github.com/en/actions/using-jobs/using-a-matrix-for-your-jobs
+    strategy:
+      fail-fast: false
+      matrix:
+        bitness: [32, 64]
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: C:\cygwin\bin\bash.exe -eo pipefail -o igncr '{0}'
+    env:
+      CYGWIN_NOWINPATH: 1
+    steps:
+      # This is needed because we run a script stored in this repository.
+      - run: git config --global core.autocrlf input
+        shell: cmd
+      - uses: actions/checkout@v4
+      # Download the artifact to $GITHUB_WORKSPACE.
+      # Doc: https://github.com/actions/download-artifact?tab=readme-ov-file#usage
+      - uses: actions/download-artifact@v4
+        with:
+          name: tarball-for-mingw
+      # Doc: https://github.com/ilammy/msvc-dev-cmd
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.bitness == 32 && 'x86' || 'x64' }}
+      # Doc: https://github.com/cygwin/cygwin-install-action
+      - uses: cygwin/cygwin-install-action@v4
+        with:
+          platform: x86_64
+          # Install Cygwin packages.
+          # List of packages: https://cygwin.com/packages/package_list.html
+          packages: wget make
+      - name: cygcheck
+        run: cygcheck -V
+      - name: cygcheck
+        run: cygcheck -s -r
+      - name: Windows version
+        run: cmd /c ver
+      - run: uname -a
+      - run: id
+      - run: env | LC_ALL=C sort
+      - run: pwd
+      - run: ls -l
+      - run: echo "$PATH"
+      - run: ls -l /usr/bin
+      - run: |
+          wget -O ar-lib "${gnulib_url_prefix}build-aux/ar-lib"
+          wget -O compile "${gnulib_url_prefix}build-aux/compile"
+          chmod a+x ar-lib compile
+      - name: Build in Cygwin
+        env:
+          arch: ${{ matrix.bitness == 32 && 'x86' || 'x64' }}
+          llvmelementsuffix: ${{ matrix.bitness == 64 && '\x64' || '' }}
+        run: |
+          set -x
+          : "Windows C library headers and libraries."
+          WindowsCrtIncludeDir='C:\Program Files (x86)\Windows Kits\10\Include\10.0.10240.0\ucrt'
+          WindowsCrtLibDir='C:\Program Files (x86)\Windows Kits\10\Lib\10.0.10240.0\ucrt\'
+          INCLUDE="${WindowsCrtIncludeDir};$INCLUDE"
+          LIB="${WindowsCrtLibDir}${arch};$LIB"
+          : "Windows API headers and libraries."
+          WindowsSdkIncludeDir='C:\Program Files (x86)\Windows Kits\8.1\Include\'
+          WindowsSdkLibDir='C:\Program Files (x86)\Windows Kits\8.1\Lib\winv6.3\um\'
+          INCLUDE="${WindowsSdkIncludeDir}um;${WindowsSdkIncludeDir}shared;$INCLUDE"
+          LIB="${WindowsSdkLibDir}${arch};$LIB"
+          : "Visual C++ tools, headers and libraries."
+          VSINSTALLDIR='C:\Program Files\Microsoft Visual Studio\2022\Enterprise'
+          VCINSTALLDIR="${VSINSTALLDIR}"'\VC\Tools\MSVC\14.44.35207'
+          PATH=`cygpath -u "${VCINSTALLDIR}"`/bin/Hostx64/${arch}:"$PATH"
+          INCLUDE="${VCINSTALLDIR}"'\include;'"${INCLUDE}"
+          LIB="${VCINSTALLDIR}"'\lib\'${arch}";${LIB}"
+          export INCLUDE LIB
+          : "Clang tools."
+          PATH=`cygpath -u "${VSINSTALLDIR}"'\VC\Tools\LLVM'"${llvmelementsuffix}"'\bin'`:"$PATH"
+          : "Possible values are _WIN32_WINNT_WINXP, _WIN32_WINNT_VISTA, _WIN32_WINNT_WIN7"
+          win32_target=_WIN32_WINNT_WINXP
+          export CPPFLAGS="-D_WIN32_WINNT=$win32_target -I/usr/local/msvcclang${{ matrix.bitness }}/include -Wall -Wno-unused-function -Wno-inconsistent-dllimport -Wno-reserved-id-macro -Wno-undef -Wno-missing-field-initializers -Wno-unused-parameter -Wno-gnu-include-next -Wno-implicit-int-conversion -Wno-sign-compare -Wno-sign-conversion -Wno-comma -Wno-unused-macros -Wno-nonportable-system-include-path -Wno-format-nonliteral -Wno-deprecated-declarations -Wno-tautological-unsigned-zero-compare -Wno-used-but-marked-unused -Wno-parentheses-equality"
+          export LDFLAGS="-L/usr/local/msvcclang${{ matrix.bitness }}/lib"
+          export CC="`pwd`/compile clang-cl -ferror-limit=0"; export CFLAGS="-MD -O2"
+          export CXX="`pwd`/compile clang-cl -ferror-limit=0"; export CXXFLAGS="-MD -O2"
+          export LD="link"
+          export NM="dumpbin -symbols"
+          export STRIP=":"
+          export AR="`pwd`/ar-lib lib"
+          export RANLIB=":"
+          wget -O libiconv-1.19.1.tar.gz https://${{ env.ftp_gnu_org }}/gnu/libiconv/libiconv-1.19.1.tar.gz
+          ./build-on.sh 'testdir-all-for-mingw' '--host=${{ matrix.bitness == 32 && 'i686' || 'x86_64' }}-w64-mingw32' 'make' '/usr/local/msvcclang${{ matrix.bitness }}' 'libiconv-1.19.1' ''
+      # Doc: https://docs.github.com/en/actions/using-workflows/storing-workflow-data-as-artifacts
+      #      https://github.com/actions/upload-artifact?tab=readme-ov-file#usage
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-msvcclang${{ matrix.bitness }}
+          path: |
+            libbacktrace/log[124]
+            testdir-all/build/config.cache
+            testdir-all/build/config.log
+            testdir-all/build/config.status
+            testdir-all/build/log[123]
+            testdir-all/build/gltests/test-*.log
+          retention-days: 28
+          overwrite: true
   # This is not a platform-specific test, but very useful for finding bugs.
   check-sanitized:
     name: make check with sanitizers
