@@ -1015,10 +1015,13 @@ jobs:
           WindowsSdkLibDir='C:\Program Files (x86)\Windows Kits\8.1\Lib\winv6.3\um\'
           INCLUDE="${WindowsSdkIncludeDir}um;${WindowsSdkIncludeDir}shared;$INCLUDE"
           LIB="${WindowsSdkLibDir}${arch};$LIB"
+          : "Windows tools."
+          WindowsSdkBinDir='C:\Program Files (x86)\Windows Kits\8.1\bin\'
+          PATH=`cygpath -u "${WindowsSdkBinDir}${arch}"`:"$PATH"
           : "Visual C++ tools, headers and libraries."
           VSINSTALLDIR='C:\Program Files\Microsoft Visual Studio\2022\Enterprise'
           VCINSTALLDIR="${VSINSTALLDIR}"'\VC\Tools\MSVC\14.44.35207'
-          PATH=`cygpath -u "${VCINSTALLDIR}"`/bin/Hostx64/${arch}:"$PATH"
+          PATH=`cygpath -u "${VCINSTALLDIR}"`/bin/Host${arch}/${arch}:"$PATH"
           INCLUDE="${VCINSTALLDIR}"'\include;'"${INCLUDE}"
           LIB="${VCINSTALLDIR}"'\lib\'${arch}";${LIB}"
           export INCLUDE LIB
@@ -1026,10 +1029,10 @@ jobs:
           PATH=`cygpath -u "${VSINSTALLDIR}"'\VC\Tools\LLVM'"${llvmelementsuffix}"'\bin'`:"$PATH"
           : "Possible values are _WIN32_WINNT_WINXP, _WIN32_WINNT_VISTA, _WIN32_WINNT_WIN7"
           win32_target=_WIN32_WINNT_WINXP
-          export CPPFLAGS="-D_WIN32_WINNT=$win32_target -I/usr/local/msvcclang${{ matrix.bitness }}/include -Wall -Wno-unused-function -Wno-inconsistent-dllimport -Wno-reserved-id-macro -Wno-undef -Wno-missing-field-initializers -Wno-unused-parameter -Wno-gnu-include-next -Wno-implicit-int-conversion -Wno-sign-compare -Wno-sign-conversion -Wno-comma -Wno-unused-macros -Wno-nonportable-system-include-path -Wno-format-nonliteral -Wno-deprecated-declarations -Wno-tautological-unsigned-zero-compare -Wno-used-but-marked-unused -Wno-parentheses-equality"
+          export CPPFLAGS="-D_WIN32_WINNT=$win32_target -I/usr/local/msvcclang${{ matrix.bitness }}/include -Wall -Wno-unused-function -Wno-inconsistent-dllimport -Wno-reserved-id-macro -Wno-undef -Wno-missing-field-initializers -Wno-unused-parameter -Wno-gnu-include-next -Wno-implicit-int-conversion -Wno-sign-compare -Wno-sign-conversion -Wno-comma -Wno-unused-macros -Wno-nonportable-system-include-path -Wno-format-nonliteral -Wno-deprecated-declarations -Wno-tautological-unsigned-zero-compare -Wno-used-but-marked-unused -Wno-parentheses-equality -Wno-unsafe-buffer-usage -Wno-c99-compat -Wno-declaration-after-statement -Wno-pre-c11-compat -Wno-c23-compat -Wno-c23-extensions -Wno-disabled-macro-expansion -Wno-reserved-identifier -Wno-extra-semi-stmt -Wno-ignored-pragma-intrinsic -Wno-double-promotion -Wno-bad-function-cast -Wno-cast-qual -Wno-covered-switch-default -Wno-float-equal"
           export LDFLAGS="-L/usr/local/msvcclang${{ matrix.bitness }}/lib"
-          export CC="`pwd`/compile clang-cl -ferror-limit=0"; export CFLAGS="-MD -O2"
-          export CXX="`pwd`/compile clang-cl -ferror-limit=0"; export CXXFLAGS="-MD -O2"
+          export CC="`pwd`/compile clang-cl ${{ matrix.bitness == 32 && '-m32' || '' }} -ferror-limit=0"; export CFLAGS="-MD -O2"
+          export CXX="`pwd`/compile clang-cl ${{ matrix.bitness == 32 && '-m32' || '' }} -ferror-limit=0"; export CXXFLAGS="-MD -O2"
           export LD="link"
           export NM="dumpbin -symbols"
           export STRIP=":"
